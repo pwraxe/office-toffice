@@ -48,7 +48,7 @@ fun OnBoardingDialog(
             }
         },
         sheetState = sheetState,
-        windowInsets = WindowInsets(0,0,0,0)
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
 
         Column(
