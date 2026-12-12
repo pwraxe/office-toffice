@@ -1,92 +1,62 @@
 package com.codexdroid.officetoffice.data.datastore.workers
 
 import android.content.Context
+import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.Data
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.codexdroid.officetoffice.BuildConfig
 import com.codexdroid.officetoffice.utils.AppConstants
-import com.codexdroid.officetoffice.utils.Logger
-import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
+import javax.inject.Singleton
 
 @HiltWorker
 class DataEventWorker @AssistedInject constructor(
-    @Assisted context: Context,
+    @Assisted private val context: Context,
     @Assisted params: WorkerParameters,
     private val firestore: FirebaseFirestore?
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        
-        val eventName = inputData.getString(KEY_EVENT_NAME)
-        val screenName = inputData.getString(KEY_SCREEN_NAME)
-        val time = inputData.getString(KEY_TIME)
-        val deviceName = inputData.getString(KEY_DEVICE_NAME)
-        val deviceUniqueId = inputData.getString(KEY_DEVICE_UNIQUE_ID)
+    override suspend fun doWork(): Result {
+        val eventName = inputData.getString("event_name") ?: return Result.failure()
+        val screenName = inputData.getString("screen_name") ?: ""
+        val db = firestore ?: return Result.success()
 
-        Logger.debug("DataEventWorker", "Processing Event: Name=$eventName, Screen=$screenName, Time=$time, Device=$deviceName, ID=$deviceUniqueId")
-
-        if (deviceUniqueId != null && firestore != null) {
-            val data = hashMapOf(
-                "time" to time,
+        return try {
+            val payload = hashMapOf(
                 "eventName" to eventName,
                 "screenName" to screenName,
-                "deviceName" to deviceName
+                "timestamp" to System.currentTimeMillis(),
+                "device" to AppConstants.getDeviceName(),
+                "deviceId" to AppConstants.getDeviceUniqueId(context)
             )
-
-            if (!BuildConfig.DEBUG) {
-                try {
-                    Tasks.await(
-                        firestore.collection("DeviceEvents")
-                            .document(deviceUniqueId)
-                            .collection(deviceName.toString())
-                            .document("$time")
-                            .set(data)
-                    )
-                } catch (e: Exception) {
-                    Tasks.await(
-                        firestore.collection("Exceptions")
-                            .document(deviceUniqueId)
-                            .collection(deviceName.toString())
-                            .document("$time")
-                            .set("message" to "${e.message}")
-                    )
-                    return@withContext Result.failure()
-                }
-            }
-        } else {
-            Logger.debug("DataEventWorker", "DeviceUniqueId is null, skipping Firestore upload")
+            db.collection("events").add(payload).await()
+            Result.success()
+        } catch (e: Exception) {
+            Log.e("DataEventWorker", "Failed to log event $eventName", e)
+            Result.success()
         }
-
-        return@withContext Result.success()
     }
+}
 
-    companion object {
-
-        const val KEY_EVENT_NAME = "event_name"
-        const val KEY_SCREEN_NAME = "screen_name"
-        const val KEY_TIME = "time"
-        const val KEY_DEVICE_NAME = "device_name"
-        const val KEY_DEVICE_UNIQUE_ID = "device_unique_id"
-
-        fun createInputData(
-            context: Context,
-            eventName: String,
-            screenName: String
-        ): Data {
-            return Data.Builder()
-                .putString(KEY_EVENT_NAME, eventName)
-                .putString(KEY_SCREEN_NAME, screenName)
-                .putString(KEY_TIME, AppConstants.formatTime(System.currentTimeMillis(),withSecond = true))
-                .putString(KEY_DEVICE_NAME, AppConstants.getDeviceName())
-                .putString(KEY_DEVICE_UNIQUE_ID, AppConstants.getDeviceUniqueId(context))
-                .build()
-        }
+@Singleton
+class WorkerFactory @Inject constructor(
+    private val context: Context
+) {
+    fun createWorker(eventName: String, screenName: String) {
+        val data = Data.Builder()
+            .putString("event_name", eventName)
+            .putString("screen_name", screenName)
+            .build()
+        val request = OneTimeWorkRequestBuilder<DataEventWorker>()
+            .setInputData(data)
+            .build()
+        WorkManager.getInstance(context).enqueue(request)
     }
 }

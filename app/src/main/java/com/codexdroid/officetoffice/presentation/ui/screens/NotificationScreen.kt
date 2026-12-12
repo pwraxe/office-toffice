@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -74,7 +76,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -226,7 +227,7 @@ fun NotificationScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
                 .navigationBarsPadding()
                 .imePadding(),
             contentAlignment = Alignment.TopCenter
@@ -270,7 +271,6 @@ fun NotificationScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Quick 1-Tap Presets
                 Text(
                     text = "Quick Schedule",
                     fontSize = 13.sp,
@@ -384,7 +384,6 @@ fun NotificationScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Fast Date Chips
                 Text(
                     text = "Date",
                     fontSize = 13.sp,
@@ -429,7 +428,6 @@ fun NotificationScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Fast Time Chips + Custom Slider Toggle
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -531,7 +529,6 @@ fun NotificationScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Repeat Mode Toggle (One-Time vs Daily Periodic)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -637,7 +634,6 @@ fun NotificationScreen(
                                 Toast.LENGTH_SHORT
                             ).show()
 
-                            // Reset inputs so user can immediately schedule another reminder
                             title = ""
                             description = ""
                             selectedDate = ""
@@ -670,7 +666,6 @@ fun NotificationScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Scheduled Reminders List
                 Text(
                     text = "Scheduled Notifications (${reminders.size})",
                     fontSize = 16.sp,
@@ -886,10 +881,4 @@ private fun PickerSelectionCard(
             )
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun NotificationScreenPreview() {
-    NotificationScreen()
 }

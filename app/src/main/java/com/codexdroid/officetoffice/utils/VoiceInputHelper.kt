@@ -1,7 +1,6 @@
 package com.codexdroid.officetoffice.utils
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
 import android.widget.Toast
@@ -9,7 +8,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -23,7 +21,7 @@ import java.util.Locale
 
 @Composable
 fun rememberVoiceInputLauncher(
-    prompt: String = "Speak your note...",
+    prompt: String = "Speak now",
     onResult: (String) -> Unit
 ): () -> Unit {
     val context = LocalContext.current
@@ -32,32 +30,30 @@ fun rememberVoiceInputLauncher(
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            val spoken = matches?.firstOrNull()?.trim()
-            if (!spoken.isNullOrEmpty()) {
-                onResult(spoken)
+            val text = matches?.firstOrNull()?.trim().orEmpty()
+            if (text.isNotEmpty()) {
+                onResult(text)
             }
         }
     }
 
-    return remember(context, launcher, prompt) {
-        {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(
-                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                )
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
-                putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
-            }
-            try {
-                launcher.launch(intent)
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(
-                    context,
-                    "Voice input is not supported on this device",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
+    return {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+            )
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+        }
+        runCatching {
+            launcher.launch(intent)
+        }.onFailure {
+            Toast.makeText(
+                context,
+                "Voice input is not available on this device",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 }
@@ -69,41 +65,44 @@ fun MicIcon(
 ) {
     Canvas(modifier = modifier) {
         val stroke = 1.8.dp.toPx()
-        val capWidth = size.width * 0.34f
-        val capHeight = size.height * 0.48f
-        val capLeft = (size.width - capWidth) / 2f
-        val capTop = size.height * 0.1f
+        val micW = size.width * 0.34f
+        val micH = size.height * 0.48f
+        val left = (size.width - micW) / 2f
+        val top = size.height * 0.12f
 
         drawRoundRect(
             color = color,
-            topLeft = Offset(capLeft, capTop),
-            size = Size(capWidth, capHeight),
-            cornerRadius = CornerRadius(capWidth / 2f, capWidth / 2f),
+            topLeft = Offset(left, top),
+            size = Size(micW, micH),
+            cornerRadius = CornerRadius(micW / 2f, micW / 2f),
             style = Stroke(width = stroke)
         )
 
+        val arcW = size.width * 0.62f
+        val arcLeft = (size.width - arcW) / 2f
+        val arcTop = size.height * 0.28f
         drawArc(
             color = color,
             startAngle = 0f,
             sweepAngle = 180f,
             useCenter = false,
-            topLeft = Offset(size.width * 0.22f, size.height * 0.26f),
-            size = Size(size.width * 0.56f, size.height * 0.46f),
+            topLeft = Offset(arcLeft, arcTop),
+            size = Size(arcW, size.height * 0.44f),
             style = Stroke(width = stroke, cap = StrokeCap.Round)
         )
 
+        val cx = size.width / 2f
         drawLine(
             color = color,
-            start = Offset(size.width / 2f, size.height * 0.72f),
-            end = Offset(size.width / 2f, size.height * 0.90f),
+            start = Offset(cx, size.height * 0.72f),
+            end = Offset(cx, size.height * 0.88f),
             strokeWidth = stroke,
             cap = StrokeCap.Round
         )
-
         drawLine(
             color = color,
-            start = Offset(size.width * 0.34f, size.height * 0.90f),
-            end = Offset(size.width * 0.66f, size.height * 0.90f),
+            start = Offset(cx - size.width * 0.18f, size.height * 0.88f),
+            end = Offset(cx + size.width * 0.18f, size.height * 0.88f),
             strokeWidth = stroke,
             cap = StrokeCap.Round
         )

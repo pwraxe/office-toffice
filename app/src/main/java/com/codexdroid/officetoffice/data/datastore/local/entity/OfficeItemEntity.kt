@@ -5,13 +5,13 @@ import androidx.room.PrimaryKey
 import com.codexdroid.officetoffice.data.model.OfficeItemData
 
 @Entity(tableName = "office_item_table")
-class OfficeItemEntity(
+data class OfficeItemEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
     val name: String,
     val tag: String,
     val isPacked: Boolean = false,
-    val createdOn: Long
+    val createdOn: Long = System.currentTimeMillis()
 ) {
     fun toOfficeItemData() = OfficeItemData(
         id = id,

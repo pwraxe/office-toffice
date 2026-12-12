@@ -31,7 +31,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.codexdroid.officetoffice.R
@@ -46,12 +45,6 @@ private val ONBOARDING_ITEMS = listOf(
     "Voice-to-Text & Quick Reminders" to "Use the Mic button to dictate tasks or reminders, pick Today/Tomorrow or +15m/+1hr/+2hr chips, enable Daily repeat, and view or cancel active reminders anytime.",
     "Quick Menu & Office Bag" to "Open Menu to switch between Time, Tasks, Notifications, and Other — including your tag-based Bring to Office checklist and custom greeting."
 )
-
-@Preview
-@Composable
-fun OnBoardPreview() {
-    OnBoardingDialog(onUnderstoodClicked = {})
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
