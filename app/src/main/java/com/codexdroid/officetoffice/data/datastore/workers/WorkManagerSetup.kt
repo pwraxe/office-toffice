@@ -1,56 +1,55 @@
 package com.codexdroid.officetoffice.data.datastore.workers
 
 import android.content.Context
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.codexdroid.officetoffice.data.datastore.DataStoreManager
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
-class WorkManagerSetup(context: Context) {
-    init {
-        setupDailyReset(context)
-        setupDailyReminder(context)
+@HiltWorker
+class DailyResetWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val dataStoreManager: DataStoreManager
+) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        dataStoreManager.saveCheckInTime(0L)
+        dataStoreManager.saveCheckOutTime(0L)
+        return Result.success()
     }
+}
 
-    private fun setupDailyReset(context: Context) {
-        val resetWorkRequest = PeriodicWorkRequestBuilder<ResetTimesWorker>(1, TimeUnit.DAYS)
-            .setInitialDelay(calculateInitialDelay(1, 0), TimeUnit.MILLISECONDS)
-            .build()
+object WorkManagerSetup {
+    private const val DAILY_RESET_WORK_NAME = "daily_check_in_out_reset"
 
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "reset_times",
-            ExistingPeriodicWorkPolicy.KEEP,
-            resetWorkRequest
-        )
-    }
-
-    private fun setupDailyReminder(context: Context) {
-        val notificationWorkRequest = PeriodicWorkRequestBuilder<NotificationWorker>(1, TimeUnit.DAYS)
-            .setInitialDelay(calculateInitialDelay(21, 0), TimeUnit.MILLISECONDS)
-            .build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "daily_reminder",
-            ExistingPeriodicWorkPolicy.KEEP,
-            notificationWorkRequest
-        )
-    }
-
-    private fun calculateInitialDelay(targetHour: Int, targetMinute: Int): Long {
-        val now = System.currentTimeMillis()
-        val calendar = Calendar.getInstance().apply {
-            timeInMillis = now
-            set(Calendar.HOUR_OF_DAY, targetHour)
-            set(Calendar.MINUTE, targetMinute)
+    fun scheduleDailyReset(context: Context) {
+        val now = Calendar.getInstance()
+        val target = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 5)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
+            if (!after(now)) {
+                add(Calendar.DAY_OF_YEAR, 1)
+            }
         }
+        val initialDelay = (target.timeInMillis - now.timeInMillis).coerceAtLeast(60_000L)
+        val request = PeriodicWorkRequestBuilder<DailyResetWorker>(1, TimeUnit.DAYS)
+            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
+            .build()
 
-        if (calendar.timeInMillis <= now) {
-            calendar.add(Calendar.DAY_OF_YEAR, 1)
-        }
-
-        return calendar.timeInMillis - now
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            DAILY_RESET_WORK_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
     }
 }

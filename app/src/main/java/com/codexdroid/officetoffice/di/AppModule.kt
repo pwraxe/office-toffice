@@ -1,6 +1,7 @@
 package com.codexdroid.officetoffice.di
 
 import android.content.Context
+import androidx.room.Room
 import com.codexdroid.officetoffice.data.datastore.DataStoreManager
 import com.codexdroid.officetoffice.data.datastore.local.dao.OfficeItemDao
 import com.codexdroid.officetoffice.data.datastore.local.dao.ReminderDao
@@ -20,7 +21,8 @@ import com.codexdroid.officetoffice.domain.usecase.SaveCheckInTimeUseCase
 import com.codexdroid.officetoffice.domain.usecase.SaveCheckOutTimeUseCase
 import com.codexdroid.officetoffice.domain.usecase.UpdateIsDoneUseCase
 import com.codexdroid.officetoffice.domain.usecase.UpdateTaskUseCase
-import com.codexdroid.officetoffice.domain.usecase.UserOnboardingUserCase
+import com.codexdroid.officetoffice.domain.usecase.UseCaseContainer
+import com.codexdroid.officetoffice.domain.usecase.UserOnboardUseCase
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Module
 import dagger.Provides
@@ -35,119 +37,66 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideInsertTaskUseCase(repository: TaskRepository): InsertTaskUseCase {
-        return InsertTaskUseCase(repository)
-    }
+    fun provideDataStoreManager(@ApplicationContext context: Context): DataStoreManager =
+        DataStoreManager(context)
 
     @Provides
     @Singleton
-    fun provideDeleteTaskUseCase(repository: TaskRepository): DeleteTaskUseCase {
-        return DeleteTaskUseCase(repository)
-    }
+    fun provideTaskDatabase(@ApplicationContext context: Context): TaskDatabase =
+        Room.databaseBuilder(context, TaskDatabase::class.java, "task_database")
+            .addMigrations(TaskDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     @Singleton
-    fun provideUpdateTaskUseCase(repository: TaskRepository): UpdateTaskUseCase {
-        return UpdateTaskUseCase(repository)
-    }
+    fun provideTaskDao(database: TaskDatabase): TaskDao = database.taskDao()
 
     @Provides
     @Singleton
-    fun provideReadTasksUseCase(repository: TaskRepository): ReadTasksUseCase {
-        return ReadTasksUseCase(repository)
-    }
+    fun provideReminderDao(database: TaskDatabase): ReminderDao = database.reminderDao()
 
     @Provides
     @Singleton
-    fun provideGetCheckInTimeUseCase(repository: TimeRepository): GetCheckInTimeUseCase {
-        return GetCheckInTimeUseCase(repository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideGetCheckOutTimeUseCase(repository: TimeRepository): GetCheckOutTimeUseCase {
-        return GetCheckOutTimeUseCase(repository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideSaveCheckInTimeUseCase(repository: TimeRepository): SaveCheckInTimeUseCase {
-        return SaveCheckInTimeUseCase(repository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideSaveCheckOutTimeUseCase(repository: TimeRepository): SaveCheckOutTimeUseCase {
-        return SaveCheckOutTimeUseCase(repository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideUpdateIsDoneUseCase(repository: TaskRepository): UpdateIsDoneUseCase {
-        return UpdateIsDoneUseCase(repository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideUserForFirstTimeUseCase(repository: TimeRepository): UserOnboardingUserCase {
-        return UserOnboardingUserCase(repository)
-    }
-
-    @Provides
-    @Singleton
-    fun providesDatabaseInstance(@ApplicationContext context: Context): TaskDatabase {
-        return TaskDatabase.getDatabaseInstance(context)
-    }
-
-    @Provides
-    @Singleton
-    fun providesTaskDao(taskDatabase: TaskDatabase): TaskDao {
-        return taskDatabase.taskDao()
-    }
-
-    @Provides
-    @Singleton
-    fun providesReminderDao(taskDatabase: TaskDatabase): ReminderDao {
-        return taskDatabase.reminderDao()
-    }
-
-    @Provides
-    @Singleton
-    fun providesOfficeItemDao(taskDatabase: TaskDatabase): OfficeItemDao {
-        return taskDatabase.officeItemDao()
-    }
+    fun provideOfficeItemDao(database: TaskDatabase): OfficeItemDao = database.officeItemDao()
 
     @Provides
     @Singleton
     fun provideTaskRepository(
-        dao: TaskDao,
+        taskDao: TaskDao,
         reminderDao: ReminderDao,
         officeItemDao: OfficeItemDao
-    ): TaskRepository {
-        return TaskRepositoryImpl(dao, reminderDao, officeItemDao)
-    }
+    ): TaskRepository = TaskRepositoryImpl(taskDao, reminderDao, officeItemDao)
 
     @Provides
     @Singleton
-    fun provideTimeRepository(dataStoreManager: DataStoreManager): TimeRepository {
-        return TimeRepositoryImpl(dataStoreManager)
-    }
+    fun provideTimeRepository(dataStoreManager: DataStoreManager): TimeRepository =
+        TimeRepositoryImpl(dataStoreManager)
 
     @Provides
     @Singleton
-    fun provideDataStoreManager(@ApplicationContext context: Context): DataStoreManager {
-        return DataStoreManager(context)
-    }
+    fun provideUseCaseContainer(
+        taskRepository: TaskRepository,
+        timeRepository: TimeRepository
+    ): UseCaseContainer = UseCaseContainer(
+        getCheckInTimeUseCase = GetCheckInTimeUseCase(timeRepository),
+        saveCheckInTimeUseCase = SaveCheckInTimeUseCase(timeRepository),
+        getCheckOutTimeUseCase = GetCheckOutTimeUseCase(timeRepository),
+        saveCheckOutTimeUseCase = SaveCheckOutTimeUseCase(timeRepository),
+        readTasksUseCase = ReadTasksUseCase(taskRepository),
+        insertTaskUseCase = InsertTaskUseCase(taskRepository),
+        updateTaskUseCase = UpdateTaskUseCase(taskRepository),
+        updateIsDoneUseCase = UpdateIsDoneUseCase(taskRepository),
+        deleteTaskUseCase = DeleteTaskUseCase(taskRepository),
+        userOnboardUseCase = UserOnboardUseCase(timeRepository)
+    )
 
     @Provides
     @Singleton
-    fun provideWorkerFactory(@ApplicationContext context: Context): WorkerFactory {
-        return WorkerFactory(context)
-    }
+    fun provideFirebaseFirestore(): FirebaseFirestore? =
+        runCatching { FirebaseFirestore.getInstance() }.getOrNull()
 
     @Provides
     @Singleton
-    fun provideFirebaseFirestore(): FirebaseFirestore? {
-        return runCatching { FirebaseFirestore.getInstance() }.getOrNull()
-    }
+    fun provideWorkerFactory(@ApplicationContext context: Context): WorkerFactory =
+        WorkerFactory(context)
 }

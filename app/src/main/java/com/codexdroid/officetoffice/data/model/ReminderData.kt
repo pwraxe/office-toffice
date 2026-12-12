@@ -1,8 +1,10 @@
 package com.codexdroid.officetoffice.data.model
 
+import androidx.annotation.Keep
 import androidx.compose.runtime.Immutable
 import com.codexdroid.officetoffice.data.datastore.local.entity.ReminderEntity
 
+@Keep
 @Immutable
 data class ReminderData(
     val id: Int = 0,

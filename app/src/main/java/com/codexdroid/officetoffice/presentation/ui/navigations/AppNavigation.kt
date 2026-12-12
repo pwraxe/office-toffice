@@ -1,12 +1,11 @@
 package com.codexdroid.officetoffice.presentation.ui.navigations
 
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -18,43 +17,31 @@ import com.codexdroid.officetoffice.presentation.viewmodels.TaskViewModel
 @Composable
 fun AppNavigation(taskViewModel: TaskViewModel) {
     val navController = rememberNavController()
-    val transitionDuration = 300
 
     NavHost(
         navController = navController,
         startDestination = Screens.CheckInOutScreen.route,
         enterTransition = {
-            slideIntoContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                animationSpec = tween(transitionDuration, easing = FastOutSlowInEasing)
-            ) + fadeIn(animationSpec = tween(transitionDuration))
+            slideInHorizontally(initialOffsetX = { it / 6 }, animationSpec = tween(240)) +
+                fadeIn(animationSpec = tween(220))
         },
         exitTransition = {
-            slideOutOfContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                animationSpec = tween(transitionDuration, easing = FastOutSlowInEasing),
-                targetOffset = { it / 4 }
-            ) + fadeOut(animationSpec = tween(220))
+            slideOutHorizontally(targetOffsetX = { -it / 10 }, animationSpec = tween(220)) +
+                fadeOut(animationSpec = tween(180))
         },
         popEnterTransition = {
-            slideIntoContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = tween(transitionDuration, easing = FastOutSlowInEasing),
-                initialOffset = { it / 4 }
-            ) + fadeIn(animationSpec = tween(transitionDuration))
+            slideInHorizontally(initialOffsetX = { -it / 10 }, animationSpec = tween(240)) +
+                fadeIn(animationSpec = tween(220))
         },
         popExitTransition = {
-            slideOutOfContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = tween(transitionDuration, easing = FastOutSlowInEasing)
-            ) + fadeOut(animationSpec = tween(220))
+            slideOutHorizontally(targetOffsetX = { it / 6 }, animationSpec = tween(220)) +
+                fadeOut(animationSpec = tween(180))
         }
     ) {
         composable(Screens.CheckInOutScreen.route) {
             CheckInOutScreen(
                 taskViewModel = taskViewModel,
-                navHostController = navController,
-                modifier = Modifier
+                navHostController = navController
             )
         }
         composable(Screens.NotificationScreen.route) {

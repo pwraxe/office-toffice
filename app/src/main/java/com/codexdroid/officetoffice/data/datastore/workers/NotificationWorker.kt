@@ -5,64 +5,81 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.codexdroid.officetoffice.R
-import com.codexdroid.officetoffice.data.datastore.local.database.TaskDatabase
+import com.codexdroid.officetoffice.data.datastore.local.dao.ReminderDao
 import com.codexdroid.officetoffice.presentation.ui.MainActivity
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 
-class NotificationWorker(
-    context: Context,
-    workerParams: WorkerParameters
-) : CoroutineWorker(context, workerParams) {
+@HiltWorker
+class NotificationWorker @AssistedInject constructor(
+    @Assisted private val context: Context,
+    @Assisted params: WorkerParameters,
+    private val reminderDao: ReminderDao
+) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val title = inputData.getString("title") ?: "Reminder"
-        val description = inputData.getString("description") ?: "You have a reminder."
+        val title = inputData.getString("title") ?: "Office Toffice Reminder"
+        val description = inputData.getString("description") ?: "Check your scheduled task"
         val isPeriodic = inputData.getBoolean("is_periodic", false)
         val notificationId = inputData.getInt("notification_id", id.hashCode())
 
-        val notificationManager =
-            applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        showNotification(title, description, notificationId)
+
+        if (!isPeriodic) {
+            runCatching { reminderDao.deleteReminderByWorkId(id.toString()) }
+        }
+        return Result.success()
+    }
+
+    private fun showNotification(title: String, description: String, notificationId: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) return
+        }
+
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channelId = "office_toffice_reminders"
 
         val channel = NotificationChannel(
-            "reminder_channel",
-            "Reminder Notifications",
+            channelId,
+            "Reminders",
             NotificationManager.IMPORTANCE_HIGH
-        )
-        notificationManager.createNotificationChannel(channel)
+        ).apply {
+            this.description = "Scheduled task and daily reminders"
+        }
+        manager.createNotificationChannel(channel)
 
-        val openAppIntent = Intent(applicationContext, MainActivity::class.java).apply {
+        val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pendingIntent = PendingIntent.getActivity(
-            applicationContext,
+            context,
             notificationId,
-            openAppIntent,
+            intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(applicationContext, "reminder_channel")
+        val notification = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(R.drawable.ic_add_notification)
             .setContentTitle(title)
             .setContentText(description)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setStyle(NotificationCompat.BigTextStyle().bigText(description))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
             .build()
 
-        notificationManager.notify(notificationId, notification)
-
-        if (!isPeriodic) {
-            runCatching {
-                TaskDatabase.getDatabaseInstance(applicationContext)
-                    .reminderDao()
-                    .deleteReminderByWorkId(id.toString())
-            }
-        }
-
-        return Result.success()
+        manager.notify(notificationId, notification)
     }
 }

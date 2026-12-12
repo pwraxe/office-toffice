@@ -6,11 +6,8 @@ import android.os.Build
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.sp
 import com.codexdroid.officetoffice.R
 import com.codexdroid.officetoffice.data.preferences.SharePreference
 import java.text.SimpleDateFormat
@@ -33,24 +30,6 @@ object AppConstants {
 
     fun getUbuntuFont(isBold: Boolean = false): FontFamily {
         return if (isBold) ubuntuBoldFont else ubuntuRegularFont
-    }
-
-    @Composable
-    fun SmallText(text: String) {
-        Text(
-            text = text,
-            fontSize = 12.sp,
-            fontFamily = getUbuntuFont()
-        )
-    }
-
-    @Composable
-    fun RegularText(text: String) {
-        Text(
-            text = text,
-            fontSize = 16.sp,
-            fontFamily = getUbuntuFont()
-        )
     }
 
     fun Long.to12HourFormat(): String {
@@ -85,7 +64,7 @@ object AppConstants {
         if (uniqueId != null) {
             return uniqueId
         }
-        uniqueId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+        uniqueId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown"
         SharePreference.saveString(PrefKeys.UNIQUE_ID, uniqueId)
         return uniqueId
     }

@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface OfficeItemDao {
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertItem(item: OfficeItemEntity)
 

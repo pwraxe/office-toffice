@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.codexdroid.officetoffice.R
@@ -46,24 +45,6 @@ import com.codexdroid.officetoffice.utils.AppConstants
 
 private val TaskCheckedGreen = Color(0xFF75DB42)
 private val TaskUncheckedRed = Color(0xFFFF0000)
-
-@Preview(showBackground = true)
-@Composable
-fun TaskItemPreview() {
-    TasksItem(
-        taskData = TaskData(
-            id = 0,
-            task = "Perform Click Event on Monday and release quality time for developers working cleanly.",
-            createdOn = System.currentTimeMillis(),
-            isDone = true
-        ),
-        onCheckClicked = {},
-        onEditClicked = {},
-        onDeleteClicked = {},
-        onRemindClicked = {},
-        onRenewClicked = {}
-    )
-}
 
 @Composable
 fun TasksItem(

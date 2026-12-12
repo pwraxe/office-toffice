@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -108,7 +110,7 @@ fun OfficeItemsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
                 .navigationBarsPadding()
                 .imePadding(),
             contentAlignment = Alignment.TopCenter
@@ -164,7 +166,6 @@ fun OfficeItemsScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Add New Item Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -222,7 +223,6 @@ fun OfficeItemsScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Tag Selector for Adding + Custom Tag Creation
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -267,7 +267,6 @@ fun OfficeItemsScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Filter by Tag Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
