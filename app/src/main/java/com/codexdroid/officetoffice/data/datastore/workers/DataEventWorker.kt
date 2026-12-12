@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 class DataEventWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore?
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
@@ -32,7 +32,7 @@ class DataEventWorker @AssistedInject constructor(
 
         Logger.debug("DataEventWorker", "Processing Event: Name=$eventName, Screen=$screenName, Time=$time, Device=$deviceName, ID=$deviceUniqueId")
 
-        if (deviceUniqueId != null) {
+        if (deviceUniqueId != null && firestore != null) {
             val data = hashMapOf(
                 "time" to time,
                 "eventName" to eventName,

@@ -1,7 +1,19 @@
 package com.codexdroid.officetoffice.presentation.ui.comp_funs
 
-import android.util.Log
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -9,80 +21,115 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.codexdroid.officetoffice.data.model.TaskData
 import com.codexdroid.officetoffice.utils.AppConstants
-import com.google.gson.Gson
 
 @Composable
 fun NewTaskDialog(
     taskData: TaskData = TaskData(),
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
+    onConfirm: (String) -> Unit
 ) {
-
     val isForAdd = taskData.task.isEmpty()
-    var textInput by remember { mutableStateOf( taskData.task) }
+    var textInput by remember(taskData.createdOn, taskData.task) {
+        mutableStateOf(taskData.task)
+    }
 
-    AlertDialog(
-        onDismissRequest = { onDismiss() },
-        title = { Text(
-            text = "Hey, your stuff",
-            fontFamily = AppConstants.getUbuntuFont()
-        ) },
-        text = {
-            OutlinedTextField(
-                value = textInput,
-                onValueChange = { textInput = it },
-                placeholder = { Text(
-                    "Type here...",
-                    fontFamily = AppConstants.getUbuntuFont()
-                ) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
-                maxLines = 10,
-                textStyle = TextStyle(fontFamily = AppConstants.getUbuntuFont())
-            )
-        },
-        confirmButton = {
-            TextButton(enabled = textInput.isNotEmpty(), onClick = {
-                onConfirm(textInput)
-                onDismiss()
-            }) {
-                Text(text = if (isForAdd) "Add" else "Update",
-                    fontFamily = AppConstants.getUbuntuFont()
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { onDismiss() }) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .widthIn(max = 460.dp)
+                .imePadding(),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp)
+            ) {
                 Text(
-                    text = "Cancel",
-                    fontFamily = AppConstants.getUbuntuFont()
+                    text = if (isForAdd) "Hey, your stuff" else "Update your stuff",
+                    fontSize = 20.sp,
+                    fontFamily = AppConstants.getUbuntuFont(true),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                OutlinedTextField(
+                    value = textInput,
+                    onValueChange = { textInput = it },
+                    placeholder = {
+                        Text(
+                            text = "Type here...",
+                            fontFamily = AppConstants.getUbuntuFont(false)
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(170.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    maxLines = 8,
+                    textStyle = TextStyle(
+                        fontFamily = AppConstants.getUbuntuFont(false),
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(
+                            text = "Cancel",
+                            fontFamily = AppConstants.getUbuntuFont(false)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.widthIn(min = 8.dp))
+
+                    Button(
+                        enabled = textInput.trim().isNotEmpty(),
+                        onClick = {
+                            onConfirm(textInput.trim())
+                            onDismiss()
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = if (isForAdd) "Add" else "Update",
+                            fontFamily = AppConstants.getUbuntuFont(true)
+                        )
+                    }
+                }
             }
-        },
-        modifier = Modifier.height(400.dp)
-    )
+        }
+    }
 }
 
 @Preview
 @Composable
 fun PreviewCustomInputDialog() {
-    var showDialog by remember { mutableStateOf(true) }
-
     NewTaskDialog(
-        onDismiss = { showDialog = false },
-        onConfirm = { inputText -> println("User input: $inputText") }
+        onDismiss = {},
+        onConfirm = {}
     )
 }
-
-
-

@@ -1,21 +1,34 @@
 package com.codexdroid.officetoffice.presentation.ui.comp_funs
 
-import android.app.TimePickerDialog
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.codexdroid.officetoffice.utils.AppConstants.getUbuntuFont
 import java.util.Calendar
 
@@ -26,44 +39,79 @@ fun TaskTimePickerDialog(
     onDismissRequest: () -> Unit,
     onTimeSelected: (Long) -> Unit
 ) {
-    val calendar = Calendar.getInstance()
+    val calendar = remember { Calendar.getInstance() }
+    val timePicker = rememberTimePickerState(
+        initialHour = calendar.get(Calendar.HOUR_OF_DAY),
+        initialMinute = calendar.get(Calendar.MINUTE),
+        is24Hour = true
+    )
 
-    val selectedHour by remember { mutableIntStateOf(calendar.get(Calendar.HOUR_OF_DAY)) }
-    val selectedMinute by remember { mutableIntStateOf(calendar.get(Calendar.MINUTE)) }
-
-    val timePicker = rememberTimePickerState(initialHour = selectedHour, initialMinute = selectedMinute, is24Hour = true)
-
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(
-            text = if (timeFor == "AM") "Select Check-In Time" else "Select Check-Out Time",
-            fontFamily = getUbuntuFont(true)
-        )
-        },
-        text = {
-            TimePicker(
-                state = timePicker,
-                modifier = Modifier.padding(10.dp),
-                layoutType = TimePickerLayoutType.Vertical,
-            )
-        },
-        confirmButton = {
-            Button(onClick = {
-                calendar.set(Calendar.HOUR_OF_DAY, timePicker.hour)
-                calendar.set(Calendar.MINUTE, timePicker.minute)
-                onTimeSelected(calendar.timeInMillis) }) {
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .widthIn(max = 400.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
-                    text = "SELECT",
-                    fontFamily = getUbuntuFont()
+                    text = if (timeFor == "AM") "Select Check-In Time" else "Select Check-Out Time",
+                    fontSize = 18.sp,
+                    fontFamily = getUbuntuFont(true),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.fillMaxWidth()
                 )
-            }
-        },
-        dismissButton = {
-            Button(onClick = onDismissRequest) {
-                Text(text = "Cancel",
-                    fontFamily = getUbuntuFont()
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                TimePicker(
+                    state = timePicker,
+                    layoutType = TimePickerLayoutType.Vertical
                 )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismissRequest) {
+                        Text(
+                            text = "Cancel",
+                            fontFamily = getUbuntuFont(false)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            val resultCalendar = Calendar.getInstance().apply {
+                                set(Calendar.HOUR_OF_DAY, timePicker.hour)
+                                set(Calendar.MINUTE, timePicker.minute)
+                                set(Calendar.SECOND, 0)
+                                set(Calendar.MILLISECOND, 0)
+                            }
+                            onTimeSelected(resultCalendar.timeInMillis)
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = "SELECT",
+                            fontFamily = getUbuntuFont(true)
+                        )
+                    }
+                }
             }
         }
-    )
+    }
 }

@@ -12,18 +12,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.codexdroid.officetoffice.data.model.TaskData
+import com.codexdroid.officetoffice.presentation.theme.OfficeTofficeTheme
 import com.codexdroid.officetoffice.presentation.ui.navigations.AppNavigation
 import com.codexdroid.officetoffice.presentation.ui.screens.PermissionHandlerScreen
-import com.codexdroid.officetoffice.presentation.theme.OfficeTofficeTheme
 import com.codexdroid.officetoffice.presentation.viewmodels.TaskViewModel
 import dagger.hilt.android.AndroidEntryPoint
-
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private var requiredPermission  = mutableListOf<String>()
-    private lateinit var taskViewModel: TaskViewModel
+    private val requiredPermission = mutableListOf<String>()
+    private var taskViewModel: TaskViewModel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,12 +33,13 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            taskViewModel = hiltViewModel()
+            val vm: TaskViewModel = hiltViewModel()
+            taskViewModel = vm
             OfficeTofficeTheme {
                 var isAllPermissionGranted by remember { mutableStateOf(false) }
 
                 if (isAllPermissionGranted) {
-                    AppNavigation(taskViewModel)
+                    AppNavigation(vm)
                 } else {
                     PermissionHandlerScreen(
                         permissions = requiredPermission.toTypedArray(),
@@ -52,13 +53,19 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-            taskViewModel.updateOpenNewTaskDialogToEdit(isOpen = true, forEdit = false)
+        return when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                taskViewModel?.let { vm ->
+                    vm.updateSelectedTask(TaskData())
+                    vm.updateOpenNewTaskDialogToEdit(isOpen = true, forEdit = false)
+                }
+                true
+            }
+            KeyEvent.KEYCODE_VOLUME_UP -> {
+                taskViewModel?.makeOnboardingUnDone()
+                true
+            }
+            else -> super.onKeyDown(keyCode, event)
         }
-        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
-            taskViewModel.makeOnboardingUnDone()
-        }
-        return true
     }
 }
-

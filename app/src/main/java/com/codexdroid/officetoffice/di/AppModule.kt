@@ -133,8 +133,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideFirebaseFirestore(): FirebaseFirestore {
-        return FirebaseFirestore.getInstance()
+    fun provideFirebaseFirestore(): FirebaseFirestore? {
+        return runCatching { FirebaseFirestore.getInstance() }.getOrNull()
     }
 
 }

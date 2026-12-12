@@ -1,12 +1,14 @@
 package com.codexdroid.officetoffice.data.model
 
+import androidx.compose.runtime.Immutable
 import com.codexdroid.officetoffice.data.datastore.local.entity.TaskEntity
 
+@Immutable
 data class TaskData(
     val id: Int = 0,
     val task: String = "",
     val createdOn: Long = System.currentTimeMillis(),
-    var isDone: Boolean = false
+    val isDone: Boolean = false
 ) {
     fun toTaskEntity() = TaskEntity(
         id = id,
@@ -15,10 +17,5 @@ data class TaskData(
         isDone = isDone
     )
 
-    fun updateIsDone(isDone: Boolean) = TaskData(
-        id = id,
-        task = task,
-        createdOn = createdOn,
-        isDone = isDone
-    )
+    fun updateIsDone(isDone: Boolean) = copy(isDone = isDone)
 }

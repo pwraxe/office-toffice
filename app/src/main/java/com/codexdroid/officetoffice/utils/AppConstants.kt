@@ -16,7 +16,6 @@ import com.codexdroid.officetoffice.data.preferences.SharePreference
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 
 object AppConstants {
 
@@ -24,9 +23,16 @@ object AppConstants {
         const val UNIQUE_ID = "yg3fr67u"
     }
 
-    fun getUbuntuFont(isBold: Boolean = false): FontFamily  {
-        val font = if(isBold) R.font.ubuntu_bold else R.font.ubuntu_regular
-        return FontFamily(Font(font))
+    private val ubuntuRegularFont: FontFamily by lazy {
+        FontFamily(Font(R.font.ubuntu_regular))
+    }
+
+    private val ubuntuBoldFont: FontFamily by lazy {
+        FontFamily(Font(R.font.ubuntu_bold))
+    }
+
+    fun getUbuntuFont(isBold: Boolean = false): FontFamily {
+        return if (isBold) ubuntuBoldFont else ubuntuRegularFont
     }
 
     @Composable
@@ -38,7 +44,6 @@ object AppConstants {
         )
     }
 
-
     @Composable
     fun RegularText(text: String) {
         Text(
@@ -49,7 +54,7 @@ object AppConstants {
     }
 
     fun Long.to12HourFormat(): String {
-        if (this == 0L) return "00:00"
+        if (this <= 0L) return "00:00"
         val sdf = SimpleDateFormat("hh:mm", Locale.getDefault())
         return sdf.format(Date(this))
     }
@@ -59,19 +64,19 @@ object AppConstants {
             val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
             vibratorManager.defaultVibrator
         } else {
+            @Suppress("DEPRECATION")
             context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
     }
 
     fun formatTime(timestamp: Long, withSecond: Boolean = false): String {
-        val sdf = SimpleDateFormat("dd MMM yyyy, ${if(withSecond) "hh:mm:ss a" else "hh:mm a"}", Locale.ENGLISH)
-        sdf.timeZone = TimeZone.getTimeZone("Asia/Kolkata") // Set IST TimeZone
+        val pattern = "dd MMM yyyy, ${if (withSecond) "hh:mm:ss a" else "hh:mm a"}"
+        val sdf = SimpleDateFormat(pattern, Locale.ENGLISH)
         return sdf.format(Date(timestamp))
     }
 
     fun getDeviceName(): String {
-        val str = "${Build.MANUFACTURER} ${Build.MODEL}".replace(" ","-")+"_"+"V${Build.VERSION.RELEASE}"
-        return str // Ensure you return the string
+        return "${Build.MANUFACTURER} ${Build.MODEL}".replace(" ", "-") + "_" + "V${Build.VERSION.RELEASE}"
     }
 
     @SuppressLint("HardwareIds")
@@ -81,7 +86,7 @@ object AppConstants {
             return uniqueId
         }
         uniqueId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
-        SharePreference.saveString(PrefKeys.UNIQUE_ID,uniqueId)
+        SharePreference.saveString(PrefKeys.UNIQUE_ID, uniqueId)
         return uniqueId
     }
 }
