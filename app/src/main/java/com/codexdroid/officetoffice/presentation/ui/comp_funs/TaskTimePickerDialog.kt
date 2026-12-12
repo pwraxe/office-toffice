@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,9 +23,11 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -36,15 +39,46 @@ import java.util.Calendar
 @Composable
 fun TaskTimePickerDialog(
     timeFor: String,
+    initialTimestamp: Long = 0L,
     onDismissRequest: () -> Unit,
     onTimeSelected: (Long) -> Unit
 ) {
-    val calendar = remember { Calendar.getInstance() }
+    val initialCal = remember(timeFor, initialTimestamp) {
+        Calendar.getInstance().apply {
+            if (initialTimestamp > 0L) {
+                timeInMillis = initialTimestamp
+            } else {
+                val currentHour = get(Calendar.HOUR_OF_DAY)
+                if (timeFor == "AM") {
+                    if (currentHour >= 12) set(Calendar.HOUR_OF_DAY, 9)
+                } else {
+                    if (currentHour < 12) set(Calendar.HOUR_OF_DAY, 18)
+                }
+            }
+        }
+    }
+
     val timePicker = rememberTimePickerState(
-        initialHour = calendar.get(Calendar.HOUR_OF_DAY),
-        initialMinute = calendar.get(Calendar.MINUTE),
-        is24Hour = true
+        initialHour = initialCal.get(Calendar.HOUR_OF_DAY),
+        initialMinute = initialCal.get(Calendar.MINUTE),
+        is24Hour = false
     )
+
+    val baseTypography = MaterialTheme.typography
+    val ubuntuFont = getUbuntuFont(true)
+    val pickerTypography = remember(baseTypography, ubuntuFont) {
+        baseTypography.copy(
+            displayLarge = baseTypography.displayLarge.copy(fontFamily = ubuntuFont),
+            displayMedium = baseTypography.displayMedium.copy(fontFamily = ubuntuFont),
+            displaySmall = baseTypography.displaySmall.copy(fontFamily = ubuntuFont),
+            headlineLarge = baseTypography.headlineLarge.copy(fontFamily = ubuntuFont),
+            headlineMedium = baseTypography.headlineMedium.copy(fontFamily = ubuntuFont),
+            bodyLarge = baseTypography.bodyLarge.copy(fontFamily = getUbuntuFont(false)),
+            bodyMedium = baseTypography.bodyMedium.copy(fontFamily = getUbuntuFont(false)),
+            labelLarge = baseTypography.labelLarge.copy(fontFamily = ubuntuFont),
+            labelMedium = baseTypography.labelMedium.copy(fontFamily = ubuntuFont)
+        )
+    }
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -75,10 +109,19 @@ fun TaskTimePickerDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                TimePicker(
-                    state = timePicker,
-                    layoutType = TimePickerLayoutType.Vertical
-                )
+                MaterialTheme(
+                    colorScheme = MaterialTheme.colorScheme,
+                    typography = pickerTypography
+                ) {
+                    CompositionLocalProvider(
+                        LocalTextStyle provides TextStyle(fontFamily = ubuntuFont)
+                    ) {
+                        TimePicker(
+                            state = timePicker,
+                            layoutType = TimePickerLayoutType.Vertical
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 

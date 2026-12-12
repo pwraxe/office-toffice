@@ -23,6 +23,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -49,6 +50,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -58,7 +61,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,10 +79,12 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.codexdroid.officetoffice.R
 import com.codexdroid.officetoffice.data.model.TaskData
+import com.codexdroid.officetoffice.presentation.ui.comp_funs.MenuBottomSheet
 import com.codexdroid.officetoffice.presentation.ui.comp_funs.NewTaskDialog
 import com.codexdroid.officetoffice.presentation.ui.comp_funs.OnBoardingDialog
 import com.codexdroid.officetoffice.presentation.ui.comp_funs.TaskTimePickerDialog
 import com.codexdroid.officetoffice.presentation.ui.comp_funs.TasksItem
+import com.codexdroid.officetoffice.presentation.ui.comp_funs.UsernameDialog
 import com.codexdroid.officetoffice.presentation.ui.comp_funs.YourTasksHeader
 import com.codexdroid.officetoffice.presentation.ui.navigations.Screens
 import com.codexdroid.officetoffice.presentation.viewmodels.TaskViewModel
@@ -98,18 +105,22 @@ fun CheckInOutScreen(
     val checkOutTime by taskViewModel.checkOutTime.collectAsState()
     val timeFor by taskViewModel.timeFor.collectAsState()
     val tasks by taskViewModel.tasks.collectAsState()
+    val reminders by taskViewModel.reminders.collectAsState()
+    val officeItems by taskViewModel.officeItems.collectAsState()
+    val username by taskViewModel.username.collectAsState()
     val isOnboardingDone by taskViewModel.isOnboardingDone.collectAsState()
     val openNewTaskDialog by taskViewModel.openNewTaskDialogToEdit.collectAsState()
     val selectedTask by taskViewModel.selectedTask.collectAsState()
+
+    var showMenuSheet by remember { mutableStateOf(false) }
+    var showUsernameDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val activity = LocalActivity.current
     val vibrator = remember(context) { AppConstants.getVibratorService(context) }
 
     val showTotalHours = remember(checkInTime, checkOutTime) {
-        (checkInTime > 0 && checkOutTime > 0) &&
-            (abs(checkInTime - checkOutTime) > 0L) &&
-            (checkInTime < checkOutTime)
+        (checkInTime > 0 && checkOutTime > 0) && (abs(checkInTime - checkOutTime) > 0L)
     }
 
     val totalHoursText = remember(checkInTime, checkOutTime, showTotalHours) {
@@ -178,6 +189,10 @@ fun CheckInOutScreen(
         navHostController.navigate(Screens.NotificationScreen.route)
     }
 
+    val onNavigateOfficeItems = {
+        navHostController.navigate(Screens.OfficeItemsScreen.route)
+    }
+
     val onAddNewTask = {
         taskViewModel.updateSelectedTask(TaskData())
         taskViewModel.updateOpenNewTaskDialogToEdit(isOpen = true, forEdit = false)
@@ -210,8 +225,20 @@ fun CheckInOutScreen(
                             .weight(0.44f)
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        GreetingAndMenuBar(
+                            username = username,
+                            onGreetingClick = { showUsernameDialog = true },
+                            onMenuClick = {
+                                showMenuSheet = true
+                                taskViewModel.triggerDataEvent(
+                                    OnClickEvents.EVENT_BOTTOM_MENU_OPEN,
+                                    "CheckInOutScreen"
+                                )
+                            }
+                        )
+
                         HeaderBrandRow(
                             showTotalHours = showTotalHours,
                             totalHoursText = totalHoursText,
@@ -221,6 +248,7 @@ fun CheckInOutScreen(
                         TimeControlRow(
                             checkInTime = checkInTime,
                             checkOutTime = checkOutTime,
+                            reminderCount = reminders.size,
                             compact = false,
                             onCheckInClick = onCheckInClick,
                             onCheckInLongClick = onCheckInLongClick,
@@ -262,6 +290,17 @@ fun CheckInOutScreen(
                                     "CheckInOutScreen"
                                 )
                             },
+                            onRemindClicked = { task ->
+                                taskViewModel.setPendingReminderPrefill("Task Reminder", task.task)
+                                onNavigateReminder()
+                            },
+                            onRenewClicked = { task ->
+                                taskViewModel.renewTask(task)
+                                taskViewModel.triggerDataEvent(
+                                    OnClickEvents.EVENT_TASK_RENEWED,
+                                    "CheckInOutScreen"
+                                )
+                            },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -272,17 +311,32 @@ fun CheckInOutScreen(
                         .fillMaxSize()
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
+                    GreetingAndMenuBar(
+                        username = username,
+                        onGreetingClick = { showUsernameDialog = true },
+                        onMenuClick = {
+                            showMenuSheet = true
+                            taskViewModel.triggerDataEvent(
+                                OnClickEvents.EVENT_BOTTOM_MENU_OPEN,
+                                "CheckInOutScreen"
+                            )
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
                     HeaderBrandRow(
                         showTotalHours = showTotalHours,
                         totalHoursText = totalHoursText,
                         onBrandClick = onResetTimes
                     )
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     TimeControlRow(
                         checkInTime = checkInTime,
                         checkOutTime = checkOutTime,
+                        reminderCount = reminders.size,
                         compact = availableWidth < 380.dp,
                         onCheckInClick = onCheckInClick,
                         onCheckInLongClick = onCheckInLongClick,
@@ -318,6 +372,17 @@ fun CheckInOutScreen(
                                 "CheckInOutScreen"
                             )
                         },
+                        onRemindClicked = { task ->
+                            taskViewModel.setPendingReminderPrefill("Task Reminder", task.task)
+                            onNavigateReminder()
+                        },
+                        onRenewClicked = { task ->
+                            taskViewModel.renewTask(task)
+                            taskViewModel.triggerDataEvent(
+                                OnClickEvents.EVENT_TASK_RENEWED,
+                                "CheckInOutScreen"
+                            )
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -328,6 +393,7 @@ fun CheckInOutScreen(
     if (timeFor.isNotEmpty()) {
         TaskTimePickerDialog(
             timeFor = timeFor,
+            initialTimestamp = if (timeFor == "AM") checkInTime else checkOutTime,
             onDismissRequest = { taskViewModel.updateTimeFor("") },
             onTimeSelected = {
                 if (timeFor == "AM") taskViewModel.updateCheckInTime(it)
@@ -340,6 +406,12 @@ fun CheckInOutScreen(
     if (openNewTaskDialog.first) {
         NewTaskDialog(
             taskData = selectedTask,
+            onVoiceUsed = {
+                taskViewModel.triggerDataEvent(
+                    OnClickEvents.EVENT_VOICE_TO_TEXT_USED,
+                    "CheckInOutScreen/NewTaskDialog"
+                )
+            },
             onDismiss = {
                 taskViewModel.updateOpenNewTaskDialogToEdit(
                     isOpen = false,
@@ -367,8 +439,86 @@ fun CheckInOutScreen(
         )
     }
 
+    if (showMenuSheet) {
+        MenuBottomSheet(
+            activeReminderCount = reminders.size,
+            completedTaskCount = completedCount,
+            officeItemCount = officeItems.size,
+            currentUsername = username,
+            onDismiss = { showMenuSheet = false },
+            onStampCheckIn = onCheckInClick,
+            onStampCheckOut = onCheckOutClick,
+            onPickCheckIn = { taskViewModel.updateTimeFor("AM") },
+            onPickCheckOut = { taskViewModel.updateTimeFor("PM") },
+            onResetTimes = onResetTimes,
+            onNewTask = onAddNewTask,
+            onRenewCompletedTasks = {
+                tasks.filter { it.isDone }.forEach { taskViewModel.renewTask(it) }
+                taskViewModel.triggerDataEvent(OnClickEvents.EVENT_TASK_RENEWED, "MenuBottomSheet")
+            },
+            onOpenNotifications = onNavigateReminder,
+            onOpenOfficeItems = onNavigateOfficeItems,
+            onEditUsername = { showUsernameDialog = true },
+            onOpenHiddenTips = { taskViewModel.makeOnboardingUnDone() }
+        )
+    }
+
+    if (showUsernameDialog) {
+        UsernameDialog(
+            currentUsername = username,
+            onDismiss = { showUsernameDialog = false },
+            onSave = { name ->
+                taskViewModel.saveUsername(name)
+                taskViewModel.triggerDataEvent(OnClickEvents.EVENT_USERNAME_SAVED, "CheckInOutScreen")
+            }
+        )
+    }
+
     if (!isOnboardingDone) {
         OnBoardingDialog { taskViewModel.makeOnboardingDone() }
+    }
+}
+
+@Composable
+private fun GreetingAndMenuBar(
+    username: String,
+    onGreetingClick: () -> Unit,
+    onMenuClick: () -> Unit
+) {
+    val greeting = remember(username) {
+        if (username.isNotBlank()) "Hello, $username" else "Hello there"
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = greeting,
+            fontSize = 14.sp,
+            fontFamily = getUbuntuFont(true),
+            color = Color.Black.copy(alpha = 0.72f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onGreetingClick)
+                .padding(horizontal = 4.dp, vertical = 4.dp)
+        )
+
+        FilledTonalButton(
+            onClick = onMenuClick,
+            shape = RoundedCornerShape(10.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = "Menu",
+                fontSize = 12.sp,
+                fontFamily = getUbuntuFont(true)
+            )
+        }
     }
 }
 
@@ -390,7 +540,7 @@ private fun HeaderBrandRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (showTotalHours) Arrangement.SpaceBetween else Arrangement.Center
     ) {
@@ -467,6 +617,7 @@ private fun HeaderBrandRow(
 private fun TimeControlRow(
     checkInTime: Long,
     checkOutTime: Long,
+    reminderCount: Int,
     compact: Boolean,
     onCheckInClick: () -> Unit,
     onCheckInLongClick: () -> Unit,
@@ -501,6 +652,7 @@ private fun TimeControlRow(
                 )
             }
             RemindMeCard(
+                reminderCount = reminderCount,
                 onClick = onRemindMeClick,
                 horizontal = true,
                 modifier = Modifier.fillMaxWidth()
@@ -522,6 +674,7 @@ private fun TimeControlRow(
             )
 
             RemindMeCard(
+                reminderCount = reminderCount,
                 onClick = onRemindMeClick,
                 horizontal = false,
                 modifier = Modifier.widthIn(min = 84.dp)
@@ -595,9 +748,7 @@ private fun TimeStampCard(
             ),
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(if (isRecorded) 1.5.dp else 1.dp, borderColor),
-        colors = androidx.compose.material3.CardDefaults.outlinedCardColors(
-            containerColor = containerColor
-        )
+        colors = CardDefaults.outlinedCardColors(containerColor = containerColor)
     ) {
         Column(
             modifier = Modifier
@@ -651,6 +802,7 @@ private fun TimeStampCard(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RemindMeCard(
+    reminderCount: Int,
     onClick: () -> Unit,
     horizontal: Boolean,
     modifier: Modifier = Modifier
@@ -677,9 +829,7 @@ private fun RemindMeCard(
             ),
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, Color.Black),
-        colors = androidx.compose.material3.CardDefaults.outlinedCardColors(
-            containerColor = Color.White
-        )
+        colors = CardDefaults.outlinedCardColors(containerColor = Color.White)
     ) {
         if (horizontal) {
             Row(
@@ -697,7 +847,7 @@ private fun RemindMeCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Remind me",
+                    text = if (reminderCount > 0) "Remind me ($reminderCount active)" else "Remind me",
                     fontFamily = getUbuntuFont(true),
                     fontSize = 13.sp,
                     color = Color.Black
@@ -717,7 +867,7 @@ private fun RemindMeCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Remind me",
+                    text = if (reminderCount > 0) "Remind ($reminderCount)" else "Remind me",
                     fontFamily = getUbuntuFont(false),
                     textAlign = TextAlign.Center,
                     fontSize = 11.sp,
@@ -735,6 +885,8 @@ private fun TaskListSection(
     onCheckClicked: (TaskData) -> Unit,
     onEditClicked: (TaskData) -> Unit,
     onDeleteClicked: (TaskData) -> Unit,
+    onRemindClicked: (TaskData) -> Unit,
+    onRenewClicked: (TaskData) -> Unit,
     modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(
@@ -794,6 +946,8 @@ private fun TaskListSection(
                     onCheckClicked = onCheckClicked,
                     onEditClicked = onEditClicked,
                     onDeleteClicked = onDeleteClicked,
+                    onRemindClicked = onRemindClicked,
+                    onRenewClicked = onRenewClicked,
                     modifier = Modifier.animateItem(
                         fadeInSpec = tween(220),
                         placementSpec = spring(stiffness = Spring.StiffnessMediumLow),

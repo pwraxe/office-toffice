@@ -1,5 +1,6 @@
 package com.codexdroid.officetoffice.presentation.ui.comp_funs
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -25,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -57,7 +59,9 @@ fun TaskItemPreview() {
         ),
         onCheckClicked = {},
         onEditClicked = {},
-        onDeleteClicked = {}
+        onDeleteClicked = {},
+        onRemindClicked = {},
+        onRenewClicked = {}
     )
 }
 
@@ -67,6 +71,8 @@ fun TasksItem(
     onCheckClicked: (TaskData) -> Unit,
     onEditClicked: (TaskData) -> Unit,
     onDeleteClicked: (TaskData) -> Unit,
+    onRemindClicked: (TaskData) -> Unit = {},
+    onRenewClicked: (TaskData) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val formattedTimestamp = remember(taskData.createdOn) {
@@ -134,13 +140,32 @@ fun TasksItem(
                     Text(
                         text = formattedTimestamp,
                         fontFamily = AppConstants.getUbuntuFont(true),
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    AnimatedVisibility(visible = taskData.isDone) {
+                        TextButton(onClick = { onRenewClicked(taskData) }) {
+                            Text(
+                                text = "Renew",
+                                fontSize = 12.sp,
+                                fontFamily = AppConstants.getUbuntuFont(true)
+                            )
+                        }
+                    }
+
+                    IconButton(onClick = { onRemindClicked(taskData) }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_add_notification),
+                            contentDescription = "Set reminder for task",
+                            tint = Color.Black.copy(alpha = 0.78f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
                     IconButton(
                         onClick = { onEditClicked(taskData) },
                         enabled = !taskData.isDone

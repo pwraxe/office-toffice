@@ -2,6 +2,8 @@ package com.codexdroid.officetoffice.di
 
 import android.content.Context
 import com.codexdroid.officetoffice.data.datastore.DataStoreManager
+import com.codexdroid.officetoffice.data.datastore.local.dao.OfficeItemDao
+import com.codexdroid.officetoffice.data.datastore.local.dao.ReminderDao
 import com.codexdroid.officetoffice.data.datastore.local.dao.TaskDao
 import com.codexdroid.officetoffice.data.datastore.local.database.TaskDatabase
 import com.codexdroid.officetoffice.data.datastore.workers.WorkerFactory
@@ -31,7 +33,6 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
-    //Provide UseCases
     @Provides
     @Singleton
     fun provideInsertTaskUseCase(repository: TaskRepository): InsertTaskUseCase {
@@ -92,25 +93,38 @@ object AppModule {
         return UserOnboardingUserCase(repository)
     }
 
-    //Database instance
     @Provides
     @Singleton
     fun providesDatabaseInstance(@ApplicationContext context: Context): TaskDatabase {
         return TaskDatabase.getDatabaseInstance(context)
     }
 
-    //Provide Dao
     @Provides
     @Singleton
     fun providesTaskDao(taskDatabase: TaskDatabase): TaskDao {
         return taskDatabase.taskDao()
     }
 
-    //Provide Repository
     @Provides
     @Singleton
-    fun provideTaskRepository(dao: TaskDao): TaskRepository {
-        return TaskRepositoryImpl(dao)
+    fun providesReminderDao(taskDatabase: TaskDatabase): ReminderDao {
+        return taskDatabase.reminderDao()
+    }
+
+    @Provides
+    @Singleton
+    fun providesOfficeItemDao(taskDatabase: TaskDatabase): OfficeItemDao {
+        return taskDatabase.officeItemDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTaskRepository(
+        dao: TaskDao,
+        reminderDao: ReminderDao,
+        officeItemDao: OfficeItemDao
+    ): TaskRepository {
+        return TaskRepositoryImpl(dao, reminderDao, officeItemDao)
     }
 
     @Provides
@@ -136,5 +150,4 @@ object AppModule {
     fun provideFirebaseFirestore(): FirebaseFirestore? {
         return runCatching { FirebaseFirestore.getInstance() }.getOrNull()
     }
-
 }

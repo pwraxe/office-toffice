@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import java.util.Calendar
 import java.util.concurrent.TimeUnit
-
 
 class WorkManagerSetup(context: Context) {
     init {
@@ -20,7 +20,7 @@ class WorkManagerSetup(context: Context) {
 
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             "reset_times",
-            ExistingPeriodicWorkPolicy.REPLACE,
+            ExistingPeriodicWorkPolicy.KEEP,
             resetWorkRequest
         )
     }
@@ -30,26 +30,25 @@ class WorkManagerSetup(context: Context) {
             .setInitialDelay(calculateInitialDelay(21, 0), TimeUnit.MILLISECONDS)
             .build()
 
-
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             "daily_reminder",
-            ExistingPeriodicWorkPolicy.REPLACE,
+            ExistingPeriodicWorkPolicy.KEEP,
             notificationWorkRequest
         )
     }
 
     private fun calculateInitialDelay(targetHour: Int, targetMinute: Int): Long {
         val now = System.currentTimeMillis()
-        val calendar = java.util.Calendar.getInstance().apply {
+        val calendar = Calendar.getInstance().apply {
             timeInMillis = now
-            set(java.util.Calendar.HOUR_OF_DAY, targetHour)
-            set(java.util.Calendar.MINUTE, targetMinute)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
+            set(Calendar.HOUR_OF_DAY, targetHour)
+            set(Calendar.MINUTE, targetMinute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
         }
 
         if (calendar.timeInMillis <= now) {
-            calendar.add(java.util.Calendar.DAY_OF_YEAR, 1)
+            calendar.add(Calendar.DAY_OF_YEAR, 1)
         }
 
         return calendar.timeInMillis - now

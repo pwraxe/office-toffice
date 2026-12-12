@@ -39,12 +39,12 @@ import com.codexdroid.officetoffice.utils.AppConstants
 import kotlinx.coroutines.launch
 
 private val ONBOARDING_ITEMS = listOf(
-    "Check-In" to "Records your morning check-in time to start tracking work hours.",
-    "Check-Out" to "Records your evening check-out time to calculate total working hours.",
-    "Office to Office" to "Resets both check-in and check-out times for a new work session.",
-    "Device Volume Down" to "Quickly add a new task using the hardware volume down button.",
-    "Device Volume Up" to "Reopen and review the application information at any time.",
-    "" to "The app uses a 24-hour time format to calculate total working hours. If the calculated duration is negative or invalid, the total hours will be hidden."
+    "Check-In & Check-Out" to "Tap Check-In or Check-Out to stamp now, or long-press either card to pick a custom AM/PM time. Total hours auto-calculate and stay saved even if you close the app.",
+    "Tap Office Toffice Title" to "Hidden reset shortcut: tap the Office Toffice header anytime to clear Check-In and Check-Out times for a new session.",
+    "Device Volume Keys" to "Press Volume Down anytime to add a new task quickly, or Volume Up to reopen this hidden tips & guide sheet.",
+    "Task Remind & Renew" to "Tap the bell icon on any task to pre-fill a reminder, or tap Renew on completed tasks to bring them back for today.",
+    "Voice-to-Text & Quick Reminders" to "Use the Mic button to dictate tasks or reminders, pick Today/Tomorrow or +15m/+1hr/+2hr chips, enable Daily repeat, and view or cancel active reminders anytime.",
+    "Quick Menu & Office Bag" to "Open Menu to switch between Time, Tasks, Notifications, and Other — including your tag-based Bring to Office checklist and custom greeting."
 )
 
 @Preview
@@ -89,7 +89,7 @@ fun OnBoardingDialog(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Quick Guide",
+                    text = "Quick Guide & Hidden Tips",
                     fontSize = 20.sp,
                     fontFamily = AppConstants.getUbuntuFont(true),
                     color = MaterialTheme.colorScheme.onSurface

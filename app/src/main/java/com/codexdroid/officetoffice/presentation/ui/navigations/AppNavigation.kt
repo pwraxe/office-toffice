@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.codexdroid.officetoffice.presentation.ui.screens.CheckInOutScreen
 import com.codexdroid.officetoffice.presentation.ui.screens.NotificationScreen
+import com.codexdroid.officetoffice.presentation.ui.screens.OfficeItemsScreen
 import com.codexdroid.officetoffice.presentation.viewmodels.TaskViewModel
 
 @Composable
@@ -57,7 +58,16 @@ fun AppNavigation(taskViewModel: TaskViewModel) {
             )
         }
         composable(Screens.NotificationScreen.route) {
-            NotificationScreen(navHostController = navController)
+            NotificationScreen(
+                navHostController = navController,
+                taskViewModel = taskViewModel
+            )
+        }
+        composable(Screens.OfficeItemsScreen.route) {
+            OfficeItemsScreen(
+                navHostController = navController,
+                taskViewModel = taskViewModel
+            )
         }
     }
 }

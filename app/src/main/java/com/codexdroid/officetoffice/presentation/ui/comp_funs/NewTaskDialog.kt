@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -31,16 +34,24 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.codexdroid.officetoffice.data.model.TaskData
 import com.codexdroid.officetoffice.utils.AppConstants
+import com.codexdroid.officetoffice.utils.MicIcon
+import com.codexdroid.officetoffice.utils.rememberVoiceInputLauncher
 
 @Composable
 fun NewTaskDialog(
     taskData: TaskData = TaskData(),
+    onVoiceUsed: () -> Unit = {},
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
     val isForAdd = taskData.task.isEmpty()
     var textInput by remember(taskData.createdOn, taskData.task) {
         mutableStateOf(taskData.task)
+    }
+
+    val launchVoice = rememberVoiceInputLauncher(prompt = "Speak your task") { spoken ->
+        textInput = if (textInput.isBlank()) spoken else "${textInput.trim()} $spoken"
+        onVoiceUsed()
     }
 
     Dialog(
@@ -60,12 +71,28 @@ fun NewTaskDialog(
             Column(
                 modifier = Modifier.padding(22.dp)
             ) {
-                Text(
-                    text = if (isForAdd) "Hey, your stuff" else "Update your stuff",
-                    fontSize = 20.sp,
-                    fontFamily = AppConstants.getUbuntuFont(true),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isForAdd) "Hey, your stuff" else "Update your stuff",
+                        fontSize = 20.sp,
+                        fontFamily = AppConstants.getUbuntuFont(true),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    FilledTonalIconButton(
+                        onClick = launchVoice,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        MicIcon(
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(14.dp))
 
@@ -74,7 +101,7 @@ fun NewTaskDialog(
                     onValueChange = { textInput = it },
                     placeholder = {
                         Text(
-                            text = "Type here...",
+                            text = "Type here or tap mic to speak...",
                             fontFamily = AppConstants.getUbuntuFont(false)
                         )
                     },
@@ -104,7 +131,7 @@ fun NewTaskDialog(
                         )
                     }
 
-                    Spacer(modifier = Modifier.widthIn(min = 8.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Button(
                         enabled = textInput.trim().isNotEmpty(),

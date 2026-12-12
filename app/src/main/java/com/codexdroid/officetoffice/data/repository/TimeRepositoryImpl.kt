@@ -4,8 +4,7 @@ import com.codexdroid.officetoffice.data.datastore.DataStoreManager
 import com.codexdroid.officetoffice.domain.repository.TimeRepository
 import kotlinx.coroutines.flow.Flow
 
-
-class TimeRepositoryImpl(private val dataStoreManager: DataStoreManager): TimeRepository {
+class TimeRepositoryImpl(private val dataStoreManager: DataStoreManager) : TimeRepository {
 
     override suspend fun saveCheckInTime(time: Long) {
         dataStoreManager.saveCheckInTime(time)
@@ -29,5 +28,21 @@ class TimeRepositoryImpl(private val dataStoreManager: DataStoreManager): TimeRe
 
     override suspend fun doOnboarding() {
         dataStoreManager.doOnboardingDone()
+    }
+
+    override fun getUsername(): Flow<String> {
+        return dataStoreManager.getUsername()
+    }
+
+    override suspend fun saveUsername(username: String) {
+        dataStoreManager.saveUsername(username)
+    }
+
+    override fun getAllTags(): Flow<List<String>> {
+        return dataStoreManager.getAllTags()
+    }
+
+    override suspend fun addCustomTag(tag: String) {
+        dataStoreManager.addCustomTag(tag)
     }
 }
